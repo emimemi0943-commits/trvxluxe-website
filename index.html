@@ -429,7 +429,7 @@ html[data-theme=light] .mark{color:var(--fg)}
   <div class="hero" data-v="start">
     <canvas id="sky" aria-hidden="true"></canvas>
     <div class="wrap">
-      <div class="mu-wrap"><button class="mu" id="mu" type="button" aria-label="Play music: Echoes of Star by Alberth Leonard" aria-pressed="false"><span class="mu-i">♫</span><span class="mu-bars" aria-hidden="true"><i></i><i></i><i></i></span></button><span class="mu-lab">click here</span><button class="sq-open" id="sqo" type="button" aria-expanded="false" aria-controls="sqp">🔍 your song</button><div class="sq-panel" id="sqp" hidden><form id="sqf" role="search"><input id="sqi" type="search" placeholder="Song title or artist" aria-label="Search a song" autocomplete="off"><button type="submit">Go</button></form><ul id="sql" aria-live="polite"></ul><p class="sq-note">30-second previews from Apple Music</p></div></div>
+      <div class="mu-wrap"><button class="mu" id="mu" type="button" aria-label="Play music: Echoes of Star by Alberth Leonard" aria-pressed="false"><span class="mu-i">♫</span><span class="mu-bars" aria-hidden="true"><i></i><i></i><i></i></span></button><span class="mu-lab">click here</span><button class="sq-open" id="sqo" type="button" aria-expanded="false" aria-controls="sqp">🔍 your song</button><div class="sq-panel" id="sqp" hidden><form id="sqf" role="search"><input id="sqi" type="search" placeholder="Song title or artist" aria-label="Search a song" autocomplete="off"><button type="submit">Go</button></form><ul id="sql" aria-live="polite"></ul><p class="sq-note">30-second previews from Apple Music / Deezer</p></div></div>
       <p class="eyebrow">Official site</p>
       <h1><span class="script">trvxluxe</span></h1>
       <p class="lead">193.8M views in one year. Guides, methods and tools to grow your page and sell digital products.</p>
@@ -1289,19 +1289,24 @@ var f=document.querySelector('footer');if(f){var c=document.createElement('div')
       window[cb]=function(d){done=true;delete window[cb];sc.remove();ok(d)};
       sc.onerror=function(){if(!done){done=true;fail()}};
       sc.src=url+'&callback='+cb;document.body.appendChild(sc);
-      setTimeout(function(){if(!done){done=true;fail()}},15000);}
+      setTimeout(function(){if(!done){done=true;fail()}},7000);}
   f.addEventListener('submit',function(e){e.preventDefault();var q=inp.value.trim();if(!q)return;inp.blur();
     ul.innerHTML='<li class="msg">Searching…</li>';
-    var url='https://itunes.apple.com/search?media=music&entity=song&limit=8&term='+encodeURIComponent(q);
-    var fail=function(){ul.innerHTML='<li class="msg">Search didn\u2019t load. Check your internet or open the site in Safari.</li>'};
-    fetch(url).then(function(r){if(!r.ok)throw 0;return r.json()}).then(show).catch(function(){jsonp(url,show,fail)});});
+    var it='https://itunes.apple.com/search?media=music&entity=song&limit=8&term='+encodeURIComponent(q);
+    var dz='https://api.deezer.com/search?limit=8&output=jsonp&q='+encodeURIComponent(q);
+    var fail=function(){ul.innerHTML='<li class="msg">Search didn\u2019t load. Try again in a moment.</li>'};
+    var deezer=function(){jsonp(dz,function(d){
+        var r=(d&&d.data||[]).map(function(x){return {trackName:x.title,artistName:x.artist&&x.artist.name,artworkUrl100:x.album&&x.album.cover_medium,previewUrl:x.preview,trackViewUrl:x.link,src:'Deezer'}});
+        show({results:r});},fail)};
+    jsonp(it,function(d){var r=(d&&d.results||[]).filter(function(x){return x.previewUrl});
+        if(!r.length){deezer();return;} r.forEach(function(x){x.src='Apple Music'}); show({results:r});},deezer);});
   function play(x){
     if(bg&&!bg.paused){bg.pause();if(mu){mu.classList.remove('on');mu.setAttribute('aria-pressed','false')}}
     au.src=x.previewUrl;au.play().catch(function(){});
     document.getElementById('sqa').src=x.artworkUrl100;
     document.getElementById('sqt').textContent=x.trackName;
     document.getElementById('sqr').textContent=x.artistName+' · Preview';
-    var m=document.getElementById('sqm');m.href=x.trackViewUrl||'https://music.apple.com';
+    var m=document.getElementById('sqm');m.href=x.trackViewUrl||'#';m.textContent='Listen on '+(x.src||'Apple Music');
     bar.hidden=false;pn.hidden=true;
   }
   function stop(){au.pause();bar.hidden=true}
