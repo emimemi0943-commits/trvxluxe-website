@@ -1280,18 +1280,21 @@ var f=document.querySelector('footer');if(f){var c=document.createElement('div')
   o.addEventListener('click',function(e){e.stopPropagation();var show=pn.hidden;pn.hidden=!show;o.setAttribute('aria-expanded',show);if(show)inp.focus();});
   pn.addEventListener('click',function(e){e.stopPropagation()});
   document.addEventListener('click',function(){pn.hidden=true;o.setAttribute('aria-expanded','false')});
-  f.addEventListener('submit',function(e){e.preventDefault();var q=inp.value.trim();if(!q)return;
-    ul.innerHTML='<li class="msg">Searching…</li>';var cb='sqcb'+(++n);
-    var sc=document.createElement('script'),done=false;
-    window[cb]=function(d){done=true;delete window[cb];sc.remove();
+  function show(d){
       var r=(d&&d.results||[]).filter(function(x){return x.previewUrl});
       if(!r.length){ul.innerHTML='<li class="msg">No song found. Try another title.</li>';return;}
       ul.innerHTML=r.map(function(x,i){return '<li><button type="button" data-i="'+i+'"><img src="'+esc(x.artworkUrl100)+'" alt=""><div><b>'+esc(x.trackName)+'</b><span>'+esc(x.artistName)+'</span></div></button></li>'}).join('');
-      [].forEach.call(ul.querySelectorAll('button'),function(b){b.addEventListener('click',function(){play(r[+b.dataset.i])})});};
-    sc.src='https://itunes.apple.com/search?media=music&entity=song&limit=6&country=de&term='+encodeURIComponent(q)+'&callback='+cb;
-    sc.onerror=function(){ul.innerHTML='<li class="msg">Search is not available right now.</li>'};
-    document.body.appendChild(sc);
-    setTimeout(function(){if(!done)ul.innerHTML='<li class="msg">Search is not available right now.</li>'},8000);});
+      [].forEach.call(ul.querySelectorAll('button'),function(b){b.addEventListener('click',function(){play(r[+b.dataset.i])})});}
+  function jsonp(url,ok,fail){var cb='sqcb'+(++n),sc=document.createElement('script'),done=false;
+      window[cb]=function(d){done=true;delete window[cb];sc.remove();ok(d)};
+      sc.onerror=function(){if(!done){done=true;fail()}};
+      sc.src=url+'&callback='+cb;document.body.appendChild(sc);
+      setTimeout(function(){if(!done){done=true;fail()}},15000);}
+  f.addEventListener('submit',function(e){e.preventDefault();var q=inp.value.trim();if(!q)return;inp.blur();
+    ul.innerHTML='<li class="msg">Searching…</li>';
+    var url='https://itunes.apple.com/search?media=music&entity=song&limit=8&term='+encodeURIComponent(q);
+    var fail=function(){ul.innerHTML='<li class="msg">Search didn\u2019t load. Check your internet or open the site in Safari.</li>'};
+    fetch(url).then(function(r){if(!r.ok)throw 0;return r.json()}).then(show).catch(function(){jsonp(url,show,fail)});});
   function play(x){
     if(bg&&!bg.paused){bg.pause();if(mu){mu.classList.remove('on');mu.setAttribute('aria-pressed','false')}}
     au.src=x.previewUrl;au.play().catch(function(){});
